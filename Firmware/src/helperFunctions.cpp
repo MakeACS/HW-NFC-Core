@@ -815,6 +815,7 @@ bool getTLSCert(){
   // End of headers boundary
   networkclient.print("\r\n");
 
+  bool chunkedBody = false;
   unsigned long headerTimeout = millis();
   while (networkclient.connected()) {
     if (millis() - headerTimeout > 5000) { // 5 second timeout
@@ -823,6 +824,11 @@ bool getTLSCert(){
       return false;
     }
     String line = networkclient.readStringUntil('\n');
+    String lowerLine = line;
+    lowerLine.toLowerCase();
+    if (lowerLine.startsWith("transfer-encoding:") && lowerLine.indexOf("chunked") >= 0) {
+      chunkedBody = true; // Proxies (e.g. Cloudflare) may send the body chunked instead of with a Content-Length
+    }
     if (line == "\r") {
       Serial.println("Headers received, body:");
       break;
@@ -840,9 +846,33 @@ bool getTLSCert(){
 
   // The body is a JSON, let's capture it in a string.
   String TLSPayload;
-  while(networkclient.available()){
-    char c = networkclient.read();
-    TLSPayload += c;
+  if (chunkedBody) {
+    // Chunked format: "<hex size>[;ext]\r\n<data>\r\n" repeated, ending with a "0" size chunk.
+    while (true) {
+      String sizeLine = networkclient.readStringUntil('\n');
+      if (sizeLine.length() == 0) break; // timed out or connection closed
+      long chunkSize = strtol(sizeLine.c_str(), nullptr, 16);
+      if (chunkSize <= 0) break; // last chunk (or garbage)
+      unsigned long chunkTimeout = millis();
+      long received = 0;
+      while (received < chunkSize && millis() - chunkTimeout < 5000) {
+        if (networkclient.available()) {
+          TLSPayload += (char)networkclient.read();
+          received++;
+        } else if (!networkclient.connected()) {
+          break;
+        } else {
+          delay(1);
+        }
+      }
+      if (received < chunkSize) break;
+      networkclient.readStringUntil('\n'); // CRLF after the chunk data
+    }
+  } else {
+    while(networkclient.available()){
+      char c = networkclient.read();
+      TLSPayload += c;
+    }
   }
   
   Serial.println(TLSPayload);

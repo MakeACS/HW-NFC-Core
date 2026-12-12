@@ -38,7 +38,15 @@ jobs:
           echo "Created src/version.h with version ${{ github.ref_name }}"
 
       - name: Build All Environments
-        run: pio run
+        run: |
+          # Build one environment at a time and save its output immediately; a later
+          # environment's build can clear .pio/build and remove earlier results.
+          mkdir -p .pio/artifacts
+          for env in $(grep -oP '^\[env:\K[^\]]+' platformio.ini); do
+            pio run -e "$env"
+            mkdir -p ".pio/artifacts/$env"
+            cp ".pio/build/$env/firmware.bin" ".pio/build/$env/firmware.elf" ".pio/artifacts/$env/"
+          done
 
       - name: Prepare Binaries, ELFs, and JSON Manifest
         run: |
@@ -69,7 +77,7 @@ jobs:
           # 2. Accumulate firmware entries for this release
           FIRMWARES_JSON="[]"
           
-          for env_dir in .pio/build/*/; do
+          for env_dir in .pio/artifacts/*/; do
             if [ -d "$env_dir" ]; then
               env_name=$(basename "$env_dir")
               

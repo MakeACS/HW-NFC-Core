@@ -13,12 +13,17 @@
     }
   ],
   "beta": {
-    "version": "3.2.1-beta2",
+    "version": "3.2.1-beta3",
     "firmwares": [
       {
         "name": "firmware_core-v2-3-2.bin",
-        "url": "https://github.com/MakeACS/HW-NFC-Core/releases/download/3.2.1-beta2/firmware_core-v2-3-2.bin",
-        "md5": "2e99550d72669d5a745559d66f1551b3"
+        "url": "https://github.com/MakeACS/HW-NFC-Core/releases/download/3.2.1-beta3/firmware_core-v2-3-2.bin",
+        "md5": "26b1ef6fe76861c9e722561665ff26e6"
+      },
+      {
+        "name": "firmware_core-v3-0-0.bin",
+        "url": "https://github.com/MakeACS/HW-NFC-Core/releases/download/3.2.1-beta3/firmware_core-v3-0-0.bin",
+        "md5": "fccbc654f516cc6e11a1234fb792d9a5"
       }
     ]
   }
